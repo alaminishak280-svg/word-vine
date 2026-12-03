@@ -78,7 +78,7 @@
   .vine-note { margin-top: auto; font-size: 13px; color: #6b7a68; line-height: 1.5; }
 
   /* current word tiles */
-  .big-tiles { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .big-tiles { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
   .tile {
     width: 52px; height: 58px;
     display: inline-flex; align-items: center; justify-content: center;
@@ -88,13 +88,23 @@
   .tile-current { background: #2e7d46; border-color: #256b3a; color: #fdf6e3; }
   .tile-draft { background: #fff; border-color: #d9a441; color: #22301f; }
   .tile-empty { background: transparent; border-style: dashed; border-color: #cbbd97; }
+  .tile-new { background: #d9a441; border-color: #b97f24; color: #22301f; }
   .big-tiles .tile { width: 64px; height: 70px; font-size: 40px; }
-  #draftHint { font-size: 15px; color: #6b7a68; margin: 4px 0 14px; }
+  #draftHint { font-size: 15px; color: #6b7a68; margin: 4px 0 8px; }
   #hintLine { font-size: 16px; font-weight: 700; color: #b97f24; min-height: 24px; }
+
+  /* vine growth ladder: 3 -> 7 letters, done green, current gold */
+  .growth-ladder { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
+  .growth-ladder .gl-label { font-size: 13px; font-weight: 700; color: #256b3a; text-transform: uppercase; letter-spacing: 1px; margin-right: 2px; white-space: nowrap; }
+  .gl-step { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; background: #f4ecd8; border: 2px solid #d9c49a; color: #6b7a68; flex: 0 0 auto; }
+  .gl-step.done { background: #2e7d46; border-color: #256b3a; color: #fdf6e3; }
+  .gl-step.now { background: #d9a441; border-color: #b97f24; color: #22301f; box-shadow: 0 0 0 3px #f7e3b0; }
+  .gl-sep { color: #cbbd97; font-weight: 800; font-size: 14px; }
+  .gl-goal { font-size: 13px; color: #6b7a68; margin-left: 2px; white-space: nowrap; }
 
   /* feedback log */
   #log { list-style: none; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex: 1; min-height: 0; }
-  #log li { font-size: 15px; line-height: 1.45; padding: 8px 12px; border-radius: 8px; background: #f4ecd8; }
+  #log li { font-size: 15px; line-height: 1.45; padding: 6px 12px; border-radius: 8px; background: #f4ecd8; }
   #log li.log-good { background: #e2f2e4; border-left: 4px solid #2e7d46; }
   #log li.log-bad { background: #fbe9e7; border-left: 4px solid #c0392b; }
   #log li.log-hint { background: #fdf3d8; border-left: 4px solid #d9a441; }
@@ -106,7 +116,7 @@
   .btn-row { display: flex; gap: 10px; margin-top: auto; }
   .btn {
     flex: 1; border: none; border-radius: 10px; cursor: pointer;
-    padding: 10px 8px; font-size: 15px; font-weight: 700;
+    padding: 10px 4px; font-size: 14px; font-weight: 700; white-space: nowrap;
     background: #2e7d46; color: #fdf6e3;
   }
   .btn:hover { background: #256b3a; }
@@ -187,7 +197,8 @@
       <div class="big-tiles" id="draftTiles"></div>
       <p id="draftHint"></p>
       <p id="hintLine"></p>
-      <h2 style="margin-top:14px">How it went</h2>
+      <div class="growth-ladder" id="growthLadder"></div>
+      <h2 style="margin:2px 0 6px">How it went</h2>
       <ul id="log"></ul>
     </section>
 
@@ -204,9 +215,9 @@
       <div class="btn-row">
         <button class="btn gold" id="btnHint" type="button">Hint −15</button>
         <button class="btn" id="btnPrune" type="button">Prune −10</button>
-        <button class="btn ghost" id="btnPause" type="button">Pause (Esc)</button>
+        <button class="btn ghost" id="btnPause" type="button">Pause</button>
       </div>
-      <p class="keys-hint">Type letters on your keyboard or tap the keys below.<br>Enter grows · Backspace deletes · Esc pauses</p>
+      <p class="keys-hint">Type letters or tap the keys below.<br>Enter grows · Backspace deletes · Esc pauses</p>
     </section>
   </main>
 

@@ -23,13 +23,14 @@ export function stageShot(game, actions, refresh) {
     game.random = mulberry32(1);
     startGame(game);
     // Grow two steps along the seed chain, so the play screen looks
-    // lived-in: a trail behind, a word on the vine, a draft started.
+    // lived-in: a trail behind, a word on the vine, and the next word
+    // fully typed in the draft, its added letter highlighted.
     const chain = game.seedChain;
     if (chain.length > 2) {
       submitWord(game, chain[1]);
       submitWord(game, chain[2]);
     }
-    if (chain.length > 3) typeLetter(game, chain[3][0]);
+    if (chain.length > 3) for (const ch of chain[3]) typeLetter(game, ch);
     if (shot === 'end') {
       game.score = 250;
       game.vines = 1;

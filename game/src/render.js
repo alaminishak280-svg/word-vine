@@ -39,7 +39,7 @@ export function buildKeyboard(onPress) {
   board.appendChild(actionRow);
 }
 
-function tiles(element, word, slots, filledClass) {
+function tiles(element, word, slots, filledClass, specialIndex = -1, specialClass = '') {
   element.innerHTML = '';
   const letters = word.split('');
   for (let i = 0; i < slots; i += 1) {
@@ -48,11 +48,61 @@ function tiles(element, word, slots, filledClass) {
     if (i < letters.length) {
       tile.textContent = letters[i];
       if (filledClass) tile.classList.add(filledClass);
+      if (i === specialIndex && specialClass) tile.classList.add(specialClass);
     } else {
       tile.classList.add('tile-empty');
     }
     element.appendChild(tile);
   }
+}
+
+/**
+ * Index in `draft` of the one letter added to `base`, or -1 when the
+ * draft is not a one-letter growth of it. The added letter is the one
+ * the player typed in — highlighting it shows the core mechanic.
+ */
+function insertedIndex(base, draft) {
+  if (draft.length !== base.length + 1) return -1;
+  let i = 0;
+  for (let j = 0; j < draft.length; j += 1) {
+    if (i < base.length && base[i] === draft[j]) {
+      i += 1;
+    } else if (base.slice(i) === draft.slice(j + 1)) {
+      return j;
+    } else {
+      return -1;
+    }
+  }
+  return -1;
+}
+
+/** The 3 → 7 growth ladder: finished lengths green, the current one gold. */
+function renderLadder(game) {
+  const ladder = $('growthLadder');
+  ladder.innerHTML = '';
+  const label = document.createElement('span');
+  label.className = 'gl-label';
+  label.textContent = 'Vine growth';
+  ladder.appendChild(label);
+  for (let len = 3; len <= WIN_LENGTH; len += 1) {
+    if (len > 3) {
+      const sep = document.createElement('span');
+      sep.className = 'gl-sep';
+      sep.textContent = '›';
+      ladder.appendChild(sep);
+    }
+    const step = document.createElement('span');
+    step.className = 'gl-step';
+    if (len < game.current.length) step.classList.add('done');
+    else if (len === game.current.length) step.classList.add('now');
+    step.textContent = len;
+    ladder.appendChild(step);
+  }
+  const goal = document.createElement('span');
+  goal.className = 'gl-goal';
+  goal.textContent =
+    game.current.length >= WIN_LENGTH ? 'Vine complete!' : 'Reach 7 to finish the vine';
+  ladder.appendChild(goal);
 }
 
 /** Refresh every dynamic bit of the page from the game state. */
@@ -79,11 +129,19 @@ export function update(game) {
 
   tiles($('currentTiles'), game.current, game.current.length, 'tile-current');
   const target = game.current.length + 1;
-  tiles($('draftTiles'), game.draft, target, 'tile-draft');
+  tiles(
+    $('draftTiles'),
+    game.draft,
+    target,
+    'tile-draft',
+    insertedIndex(game.current, game.draft),
+    'tile-new'
+  );
   $('draftHint').textContent =
     game.current.length >= WIN_LENGTH
       ? 'Vine complete!'
       : `Grow ${game.current} to ${target} letters — type a word, then Enter.`;
+  renderLadder(game);
 
   const log = $('log');
   log.innerHTML = '';
