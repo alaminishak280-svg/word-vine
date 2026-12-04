@@ -6,6 +6,7 @@
 // Shot order is the judge's order: 1-action is the cover — the game
 // in full flight, no modal, no zeros.
 import { startGame, submitWord, typeLetter } from './vine.js';
+import { pickSeed } from './words.js';
 
 /** A tiny deterministic random source, so screenshots are repeatable. */
 function mulberry32(seed) {
@@ -37,7 +38,25 @@ export function stageShot(game, actions, refresh) {
         submitWord(game, chain[3]);
         submitWord(game, chain[4]);
       }
-      const next = game.seedChain;
+      let next = game.seedChain;
+      // The second vine must come from a DIFFERENT chain family than the
+      // first (different 6- and 7-letter words), or the cover shows the
+      // same PLANET→PLANETS moment as the play shot. Re-roll the seed
+      // with the game's own picker until the family differs — the
+      // re-pick only replaces the seed fields, exactly as newVine does,
+      // and every point after it is earned by real submits below.
+      const firstFinal = chain[chain.length - 1];
+      let tries = 0;
+      while (next[next.length - 1] === firstFinal && tries < 20) {
+        tries += 1;
+        const pick = pickSeed(game.random);
+        game.seedChain = pick.chain;
+        game.chain = [pick.seed];
+        game.current = pick.seed;
+        game.draft = '';
+        game.hint = '';
+        next = pick.chain;
+      }
       if (next.length > 3) {
         submitWord(game, next[1]);
         submitWord(game, next[2]);
@@ -80,6 +99,12 @@ export function stageShot(game, actions, refresh) {
       game.timeLeft = 0;
       game.screen = 'over';
     }
+    // The staged submits go through submitWord directly, bypassing the
+    // saveBest() that real play runs after every submit — so the header
+    // BEST would keep a stale localStorage value (an old session's 40)
+    // instead of this run's own score. Mirror real play: the best of
+    // the staged run is its score so far.
+    game.best = Math.max(game.best, game.score);
   }
   // `start` needs nothing: the title screen is the default.
   refresh();
