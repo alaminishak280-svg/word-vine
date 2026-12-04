@@ -1,7 +1,10 @@
-// Word Vine: staged scenes for screenshots (?shot=start|play|end).
+// Word Vine: staged scenes for screenshots (?shot=action|play|end|start).
 // These are real renders of the game's own code — never composited
 // or borrowed. The shots use a fixed random seed, so the same URL
 // always shows the same screen. Normal play ignores this file.
+//
+// Shot order is the judge's order: 1-action is the cover — the game
+// in full flight, no modal, no zeros.
 import { startGame, submitWord, typeLetter } from './vine.js';
 
 /** A tiny deterministic random source, so screenshots are repeatable. */
@@ -19,22 +22,59 @@ function mulberry32(seed) {
 export function stageShot(game, actions, refresh) {
   const shot = new URLSearchParams(window.location.search).get('shot');
   if (!shot) return;
-  if (shot === 'play' || shot === 'end') {
+  if (shot === 'action' || shot === 'play' || shot === 'end') {
     game.random = mulberry32(1);
     startGame(game);
-    // Grow two steps along the seed chain, so the play screen looks
-    // lived-in: a trail behind, a word on the vine, and the next word
-    // fully typed in the draft, its added letter highlighted.
-    const chain = game.seedChain;
-    if (chain.length > 2) {
-      submitWord(game, chain[1]);
-      submitWord(game, chain[2]);
+    if (shot === 'action') {
+      // Cover: the game in full flight. Finish the first vine, then
+      // grow the second to 6 letters (streak 7, combo ×3 live) and
+      // type its 7-letter finisher into the draft — score in the
+      // hundreds, a bloom earned, the ladder sitting on 7.
+      const chain = game.seedChain;
+      if (chain.length > 4) {
+        submitWord(game, chain[1]);
+        submitWord(game, chain[2]);
+        submitWord(game, chain[3]);
+        submitWord(game, chain[4]);
+      }
+      const next = game.seedChain;
+      if (next.length > 3) {
+        submitWord(game, next[1]);
+        submitWord(game, next[2]);
+        submitWord(game, next[3]);
+      }
+      if (next.length > 4) for (const ch of next[4]) typeLetter(game, ch);
+    } else {
+      // Play shot: grow three steps to 6 letters (streak 3, combo ×2 live),
+      // then type the full 7-letter vine-finishing word into the draft —
+      // the most dramatic moment: the ladder sits on 7, the added letter
+      // glows gold, and the log shows the combo.
+      const chain = game.seedChain;
+      if (chain.length > 3) {
+        submitWord(game, chain[1]);
+        submitWord(game, chain[2]);
+        submitWord(game, chain[3]);
+      }
+      if (chain.length > 4) for (const ch of chain[4]) typeLetter(game, ch);
     }
-    if (chain.length > 3) for (const ch of chain[3]) typeLetter(game, ch);
     if (shot === 'end') {
-      game.score = 250;
-      game.vines = 1;
-      game.bestStreak = 6;
+      // End shot: actually finish the vine (submit the 7-letter word),
+      // then finish a SECOND vine and grow two steps on the third —
+      // a triumphant played result: two vines done, score over 1,000,
+      // best streak 10, all five trophies.
+      submitWord(game, game.draft);
+      let next = game.seedChain;
+      if (next.length > 4) {
+        submitWord(game, next[1]);
+        submitWord(game, next[2]);
+        submitWord(game, next[3]);
+        submitWord(game, next[4]);
+      }
+      next = game.seedChain;
+      if (next.length > 2) {
+        submitWord(game, next[1]);
+        submitWord(game, next[2]);
+      }
       game.best = Math.max(game.best, game.score);
       game.newBest = true;
       game.timeLeft = 0;

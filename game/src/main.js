@@ -63,12 +63,14 @@ const actions = {
     game.screen = 'play';
     refresh();
   },
-  start() {
-    startGame(game);
+  start(mode) {
+    // Called with a click event from the Classic button (not 'daily')
+    // and with 'daily' from the Daily Vine button; Enter gives no arg.
+    startGame(game, mode === 'daily' ? 'daily' : 'classic');
     refresh();
   },
   restart() {
-    startGame(game);
+    startGame(game, game.mode);
     refresh();
   },
 };

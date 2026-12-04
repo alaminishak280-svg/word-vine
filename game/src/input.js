@@ -41,6 +41,7 @@ export function bindInput(game, actions, isPlaying) {
     if (el) el.addEventListener('click', fn);
   };
   bind('btnStart', actions.start);
+  bind('btnDaily', () => actions.start('daily'));
   bind('btnResume', actions.resume);
   bind('btnRestartPause', actions.restart);
   bind('btnAgain', actions.restart);

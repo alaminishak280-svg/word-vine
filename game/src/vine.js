@@ -14,19 +14,30 @@ import {
   STREAK_BONUS_POINTS,
   LOG_MAX,
 } from './config.js';
-import { isWord, isGrowth, nextWords, pickSeed } from './words.js';
+import { isWord, isGrowth, nextWords, pickSeed, CHAINS } from './words.js';
+
+/** Today's Daily Vine seed index: the same seed for every player, every day. */
+function dailyChain() {
+  const day = Math.floor(Date.now() / 86400000);
+  const chain = CHAINS[((day % CHAINS.length) + CHAINS.length) % CHAINS.length];
+  return { seed: chain[0], chain: [...chain] };
+}
 
 /** A fresh game. `random` is injectable so screenshots are repeatable. */
 export function createGame(random = Math.random) {
   return {
     random,
     screen: 'title', // title | play | pause | over
+    mode: 'classic', // classic | daily (Daily Vine: today's seed for everyone)
     score: 0,
     best: 0,
     newBest: false,
     vines: 0,
     streak: 0,
     bestStreak: 0,
+    mult: 1, // combo multiplier: ×2 from a 3-grow streak, ×3 from 6
+    maxMult: 1, // best combo reached this run (drives the end-screen trophies)
+    vineIndex: 0, // vines started this run (0 = the first seed)
     timeLeft: START_SECONDS,
     chain: [],
     current: '',
@@ -37,12 +48,16 @@ export function createGame(random = Math.random) {
   };
 }
 
-export function startGame(game) {
+export function startGame(game, mode = 'classic') {
+  game.mode = mode === 'daily' ? 'daily' : 'classic';
   game.score = 0;
   game.newBest = false;
   game.vines = 0;
   game.streak = 0;
   game.bestStreak = 0;
+  game.mult = 1;
+  game.maxMult = 1;
+  game.vineIndex = 0;
   game.timeLeft = START_SECONDS;
   game.log = [];
   game.hint = '';
@@ -54,7 +69,12 @@ export function startGame(game) {
 
 /** Sprout a fresh seed vine. The player may follow the seed chain or branch. */
 export function newVine(game) {
-  const { seed, chain } = pickSeed(game.random);
+  // Daily Vine: the run's first seed is today's seed, the same for everyone.
+  // Later vines are random, as in Classic.
+  const first = game.vineIndex === 0;
+  game.vineIndex += 1;
+  const { seed, chain } =
+    game.mode === 'daily' && first ? dailyChain() : pickSeed(game.random);
   game.seedChain = chain;
   game.chain = [seed];
   game.current = seed;
@@ -92,7 +112,11 @@ export function submitWord(game, raw) {
   game.draft = '';
   game.streak += 1;
   game.bestStreak = Math.max(game.bestStreak, game.streak);
-  game.score += word.length * POINTS_PER_LETTER;
+  // Combo: a 3-grow streak doubles the points, 6 in a row triples them.
+  game.mult = game.streak >= 6 ? 3 : game.streak >= 3 ? 2 : 1;
+  game.maxMult = Math.max(game.maxMult, game.mult);
+  const gained = word.length * POINTS_PER_LETTER * game.mult;
+  game.score += gained;
   game.timeLeft += TIME_PER_GROW;
   game.hint = '';
   if (game.streak > 0 && game.streak % STREAK_BONUS_EVERY === 0) {
@@ -106,13 +130,20 @@ export function submitWord(game, raw) {
     log(game, 'good', `Vine complete! ${word} — +${VINE_BONUS} pts, +${TIME_PER_VINE}s. A new seed sprouts.`);
     newVine(game);
   } else {
-    log(game, 'good', `${previous} → ${word} — nice growth!`);
+    log(
+      game,
+      'good',
+      game.mult > 1
+        ? `${previous} → ${word} — Combo ×${game.mult}! +${gained} pts.`
+        : `${previous} → ${word} — nice growth!`
+    );
   }
   return { ok: true, word };
 }
 
 function reject(game, text) {
   game.streak = 0;
+  game.mult = 1;
   game.timeLeft = Math.max(0, game.timeLeft - WRONG_TIME_COST);
   log(game, 'bad', text);
   return { ok: false, reason: text };
@@ -136,6 +167,7 @@ export function useHint(game) {
 export function prune(game) {
   game.score = Math.max(0, game.score - PRUNE_COST);
   game.streak = 0;
+  game.mult = 1;
   const old = game.current;
   log(game, 'hint', `Pruned ${old} (−${PRUNE_COST} pts). A fresh seed sprouts.`);
   newVine(game);
