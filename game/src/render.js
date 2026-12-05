@@ -123,7 +123,7 @@ function renderVine(game) {
   const leafSvg = leaves
     .map(
       ([x, y, tilt, at]) =>
-        `<ellipse cx="${x}" cy="${y}" rx="10" ry="5.5" fill="#7bc96f" stroke="#256b3a" stroke-width="1.5" transform="rotate(${tilt} ${x} ${y})" opacity="${pct >= at ? 1 : 0.18}"/>`
+        `<ellipse cx="${x}" cy="${y}" rx="13" ry="7.5" fill="#7bc96f" stroke="#256b3a" stroke-width="2" transform="rotate(${tilt} ${x} ${y})" opacity="${pct >= at ? 1 : 0.18}"/>`
     )
     .join('');
   const blooms = Math.min(game.vines, 3);
@@ -136,12 +136,12 @@ function renderVine(game) {
     .slice(0, blooms)
     .map(
       ([x, y]) =>
-        `<g><circle cx="${x}" cy="${y - 5}" r="4.5" fill="#d9a441"/><circle cx="${x + 5}" cy="${y}" r="4.5" fill="#d9a441"/><circle cx="${x + 3}" cy="${y + 5}" r="4.5" fill="#d9a441"/><circle cx="${x - 3}" cy="${y + 5}" r="4.5" fill="#d9a441"/><circle cx="${x - 5}" cy="${y}" r="4.5" fill="#d9a441"/><circle cx="${x}" cy="${y}" r="3.5" fill="#b97f24"/></g>`
+        `<g><circle cx="${x}" cy="${y - 6}" r="6" fill="#d9a441"/><circle cx="${x + 6}" cy="${y}" r="6" fill="#d9a441"/><circle cx="${x + 4}" cy="${y + 6}" r="6" fill="#d9a441"/><circle cx="${x - 4}" cy="${y + 6}" r="6" fill="#d9a441"/><circle cx="${x - 6}" cy="${y}" r="6" fill="#d9a441"/><circle cx="${x}" cy="${y}" r="4.5" fill="#b97f24"/></g>`
     )
     .join('');
   el.innerHTML =
     `<svg viewBox="0 0 52 360" preserveAspectRatio="xMidYMax meet" aria-hidden="true">` +
-    `<path d="M26,352 C14,310 40,272 26,228 C14,188 38,150 26,108 C16,72 34,40 26,14" fill="none" stroke="#2e7d46" stroke-width="4.5" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${off}"/>` +
+    `<path d="M26,352 C14,310 40,272 26,228 C14,188 38,150 26,108 C16,72 34,40 26,14" fill="none" stroke="#2e7d46" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${off}"/>` +
     leafSvg +
     bloomSvg +
     `</svg>`;
@@ -152,9 +152,11 @@ function trophies(game) {
   const out = [];
   if (game.vines >= 1) out.push('FIRST VINE');
   if (game.vines >= 2) out.push('2 VINES');
+  if (game.vines >= 3) out.push('3 VINES');
   if (game.bestStreak >= 5) out.push('5-STREAK');
   if (game.maxMult >= 3) out.push('COMBO ×3');
   if (game.score >= 1000) out.push('1000+ PTS');
+  if (game.score >= 2000) out.push('2000+ PTS');
   return out;
 }
 

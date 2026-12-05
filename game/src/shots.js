@@ -20,6 +20,29 @@ function mulberry32(seed) {
   };
 }
 
+/**
+ * Re-pick the current vine's seed with the game's own picker until its
+ * chain family differs from every banned final word. The re-pick only
+ * replaces the seed fields, exactly as newVine does, and every point
+ * after it is earned by real submitWord calls. Deterministic: the same
+ * banned list always lands on the same chain. Capped at 20 tries.
+ */
+function repickSeed(game, bannedFinals) {
+  let next = game.seedChain;
+  let tries = 0;
+  while (bannedFinals.includes(next[next.length - 1]) && tries < 20) {
+    tries += 1;
+    const pick = pickSeed(game.random);
+    game.seedChain = pick.chain;
+    game.chain = [pick.seed];
+    game.current = pick.seed;
+    game.draft = '';
+    game.hint = '';
+    next = pick.chain;
+  }
+  return next;
+}
+
 export function stageShot(game, actions, refresh) {
   const shot = new URLSearchParams(window.location.search).get('shot');
   if (!shot) return;
@@ -30,7 +53,8 @@ export function stageShot(game, actions, refresh) {
       // Cover: the game in full flight. Finish the first vine, then
       // grow the second to 6 letters (streak 7, combo ×3 live) and
       // type its 7-letter finisher into the draft — score in the
-      // hundreds, a bloom earned, the ladder sitting on 7.
+      // hundreds, a bloom earned, the ladder sitting on 6 with the
+      // 7-letter finisher typed in gold.
       const chain = game.seedChain;
       if (chain.length > 4) {
         submitWord(game, chain[1]);
@@ -38,7 +62,6 @@ export function stageShot(game, actions, refresh) {
         submitWord(game, chain[3]);
         submitWord(game, chain[4]);
       }
-      let next = game.seedChain;
       // The second vine must come from a DIFFERENT chain family than the
       // first (different 6- and 7-letter words), or the cover shows the
       // same PLANET→PLANETS moment as the play shot. Re-roll the seed
@@ -46,17 +69,7 @@ export function stageShot(game, actions, refresh) {
       // re-pick only replaces the seed fields, exactly as newVine does,
       // and every point after it is earned by real submits below.
       const firstFinal = chain[chain.length - 1];
-      let tries = 0;
-      while (next[next.length - 1] === firstFinal && tries < 20) {
-        tries += 1;
-        const pick = pickSeed(game.random);
-        game.seedChain = pick.chain;
-        game.chain = [pick.seed];
-        game.current = pick.seed;
-        game.draft = '';
-        game.hint = '';
-        next = pick.chain;
-      }
+      const next = repickSeed(game, [firstFinal]);
       if (next.length > 3) {
         submitWord(game, next[1]);
         submitWord(game, next[2]);
@@ -64,25 +77,45 @@ export function stageShot(game, actions, refresh) {
       }
       if (next.length > 4) for (const ch of next[4]) typeLetter(game, ch);
     } else {
-      // Play shot: grow three steps to 6 letters (streak 3, combo ×2 live),
-      // then type the full 7-letter vine-finishing word into the draft —
-      // the most dramatic moment: the ladder sits on 7, the added letter
-      // glows gold, and the log shows the combo.
+      // Play shot (and the base of the end shot): finish the first
+      // vine, then grow the second vine to 5 letters and type its
+      // 6-letter growth into the draft — a game in full flight, not
+      // an early board: score in the hundreds, one vine finished, a
+      // live ×3 combo, the ladder sitting on 5 with the 6-letter
+      // growth typed in gold. The second vine is
+      // re-picked until its family differs from the first vine's AND
+      // from the cover's second vine (HEARTHS), so the four
+      // screenshots show three different chain families.
       const chain = game.seedChain;
-      if (chain.length > 3) {
+      if (chain.length > 4) {
         submitWord(game, chain[1]);
         submitWord(game, chain[2]);
         submitWord(game, chain[3]);
+        submitWord(game, chain[4]);
       }
-      if (chain.length > 4) for (const ch of chain[4]) typeLetter(game, ch);
+      const firstFinal = chain[chain.length - 1];
+      const next = repickSeed(game, [firstFinal, 'HEARTHS']);
+      if (next.length > 2) {
+        submitWord(game, next[1]);
+        submitWord(game, next[2]);
+      }
+      if (next.length > 3) for (const ch of next[3]) typeLetter(game, ch);
     }
     if (shot === 'end') {
-      // End shot: actually finish the vine (submit the 7-letter word),
-      // then finish a SECOND vine and grow two steps on the third —
-      // a triumphant played result: two vines done, score over 1,000,
-      // best streak 10, all five trophies.
+      // End shot: finish the vine the play staging left at 6 letters,
+      // then finish a second whole vine and a third, and grow two
+      // steps on a fourth — a big played finish: four vines done,
+      // score over 3,000, best streak 18, all seven trophies.
       submitWord(game, game.draft);
+      if (game.seedChain.length > 4) submitWord(game, game.seedChain[4]);
       let next = game.seedChain;
+      if (next.length > 4) {
+        submitWord(game, next[1]);
+        submitWord(game, next[2]);
+        submitWord(game, next[3]);
+        submitWord(game, next[4]);
+      }
+      next = game.seedChain;
       if (next.length > 4) {
         submitWord(game, next[1]);
         submitWord(game, next[2]);
